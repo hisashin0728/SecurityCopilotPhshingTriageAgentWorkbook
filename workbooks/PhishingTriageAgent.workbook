@@ -1,0 +1,381 @@
+{
+  "version": "Notebook/1.0",
+  "$schema": "https://github.com/microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json",
+  "items": [
+    {
+      "type": 1,
+      "name": "scope-and-limitations",
+      "content": {
+        "json": "# Phishing Triage Agent 関連アラート\n### 最新の分類・送信元・傾向の調査\n> **Agent タグを持つインシデントに属する、MDO ユーザー報告アラートの候補です。** 全件が Agent 自身により判定されたとは保証しません。厳密な確認は Defender の変更履歴で行ってください。\n\n- 分類は検索期間内の最新アラートログの値です。Agent 実行時点の不変な結果や理由本文ではありません。\n- 時系列は **最新アラートログの更新時刻別** です。Agent の実行数・判定時刻やメール受信数の推移ではありません。\n- Sentinel の `SecurityIncident` / `SecurityAlert` のみ使用。`EmailEvents` は不要です。送信元・件名はアラート内のメール証拠を使用するため、先の EmailEvents 補完版と異なる場合があります。"
+      }
+    },
+    {
+      "type": 9,
+      "name": "filters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "above",
+        "parameters": [
+          {
+            "id": "3931c7d6-58a1-5f65-bec6-ebb0424fd2f5",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Sentinel ワークスペース",
+            "type": 5,
+            "value": "",
+            "isRequired": true,
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "additionalResourceOptions": []
+            }
+          },
+          {
+            "id": "aadeb1ea-b84a-5f5b-8f14-cd5373fdacce",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "検索期間（ログ時刻）",
+            "type": 4,
+            "value": {
+              "durationMs": 2592000000
+            },
+            "isRequired": true,
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                },
+                {
+                  "durationMs": 7776000000
+                }
+              ],
+              "allowCustom": true
+            }
+          },
+          {
+            "id": "dd8ec810-214c-57d3-a359-a4ca167376ed",
+            "version": "KqlParameterItem/1.0",
+            "name": "VerdictFilter",
+            "label": "最新ログの分類",
+            "type": 2,
+            "value": "All",
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"All\", \"label\": \"すべて\"}, {\"value\": \"TP\", \"label\": \"True Positive\"}, {\"value\": \"FP\", \"label\": \"False Positive\"}, {\"value\": \"Unclassified\", \"label\": \"未分類\"}, {\"value\": \"Other\", \"label\": \"その他\"}]"
+          },
+          {
+            "id": "e77ffb47-12f1-5269-a8e5-108da474c26d",
+            "version": "KqlParameterItem/1.0",
+            "name": "SenderField",
+            "label": "送信元の集計・検索対象",
+            "type": 2,
+            "value": "P2",
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"P2\", \"label\": \"From / P2（表示上の差出人）\"}, {\"value\": \"P1\", \"label\": \"MAIL FROM / P1（配送上の送信者）\"}]"
+          },
+          {
+            "id": "bc7c5793-fbb7-5e22-b0d7-8f8f5b5d3405",
+            "version": "KqlParameterItem/1.0",
+            "name": "Grain",
+            "label": "時系列の粒度",
+            "type": 2,
+            "value": "1d",
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"1h\", \"label\": \"1 時間\"}, {\"value\": \"6h\", \"label\": \"6 時間\"}, {\"value\": \"1d\", \"label\": \"1 日\"}, {\"value\": \"7d\", \"label\": \"7 日\"}]"
+          },
+          {
+            "id": "bc9dd352-c04f-5b43-aea3-8603d2153ccf",
+            "version": "KqlParameterItem/1.0",
+            "name": "SenderSearch",
+            "label": "送信元（部分一致）",
+            "type": 1,
+            "value": "",
+            "isRequired": false
+          },
+          {
+            "id": "1d713434-73de-5303-ba44-37d79fbdf39c",
+            "version": "KqlParameterItem/1.0",
+            "name": "SubjectSearch",
+            "label": "メール件名（部分一致）",
+            "type": 1,
+            "value": "",
+            "isRequired": false
+          },
+          {
+            "id": "6eff988a-ea13-51e7-a516-06aae322319e",
+            "version": "KqlParameterItem/1.0",
+            "name": "RecipientSearch",
+            "label": "受信者（部分一致）",
+            "type": 1,
+            "value": "",
+            "isRequired": false
+          },
+          {
+            "id": "dedcba6f-d4de-5389-a7e1-a0e1663576bc",
+            "version": "KqlParameterItem/1.0",
+            "name": "IncidentSearch",
+            "label": "インシデント ID / 番号（完全一致）",
+            "type": 1,
+            "value": "",
+            "isRequired": false
+          },
+          {
+            "id": "0db5f28c-5447-5384-9cc9-b2ba3aae6f68",
+            "version": "KqlParameterItem/1.0",
+            "name": "AlertSearch",
+            "label": "アラート ID（GUID / fa… 部分一致）",
+            "type": 1,
+            "value": "",
+            "isRequired": false
+          }
+        ]
+      }
+    },
+    {
+      "type": 3,
+      "name": "summary",
+      "customWidth": "100",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "サマリー（フィルター適用後・重複除外アラート数）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nlet Summary = FilteredAlerts\n| summarize Total=count(), TP=countif(Verdict == \"TP\"),\n    FP=countif(Verdict == \"FP\"),\n    Unclassified=countif(Verdict == \"Unclassified\"),\n    Other=countif(Verdict == \"Other\");\nunion\n    (Summary | project Metric=\"対象アラート\", Value=tostring(Total), Sort=1),\n    (Summary | project Metric=\"True Positive\", Value=tostring(TP), Sort=2),\n    (Summary | project Metric=\"False Positive\", Value=tostring(FP), Sort=3),\n    (Summary | project Metric=\"FP 率（TP + FP が分母）\",\n        Value=iff(TP + FP == 0, \"N/A\",\n            strcat(round(100.0 * FP / (TP + FP), 1), \"%\")), Sort=4),\n    (Summary | project Metric=\"未分類\", Value=tostring(Unclassified), Sort=5),\n    (Summary | project Metric=\"その他の分類\", Value=tostring(Other), Sort=6)\n| order by Sort asc\n| project Metric, Value",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "tiles",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Metric",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "size": "auto"
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "verdict-distribution",
+      "customWidth": "40",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "最新分類の内訳",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredAlerts\n| summarize Alerts=count() by Verdict\n| order by Alerts desc",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "piechart",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "chartSettings": {
+          "xAxis": "Verdict",
+          "yAxis": [
+            "Alerts"
+          ],
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "verdict-trend",
+      "customWidth": "60",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "最新ログの更新時刻別アラート数（Agent 判定実行数ではありません）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredAlerts\n| make-series Alerts=count() default=0 on AlertSnapshotTime from WindowStart to WindowEnd step TimeBin by Verdict",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "chartSettings": {
+          "xAxis": "AlertSnapshotTime",
+          "yAxis": [
+            "Alerts"
+          ],
+          "group": "Verdict",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "sender-top10-chart",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "送信元 Top 10（選択した P2 / P1・アラート数）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredMailRows\n| where isnotempty(Sender)\n| summarize by Sender, TenantId, SystemAlertId, Verdict\n| summarize Alerts=count(), TP=countif(Verdict == \"TP\"),\n    FP=countif(Verdict == \"FP\"),\n    Unclassified=countif(Verdict == \"Unclassified\"),\n    Other=countif(Verdict == \"Other\") by Sender\n| extend FPRate=iff(TP + FP == 0, real(null), round(100.0 * FP / (TP + FP), 1))\n| order by Alerts desc, Sender asc\n| take 10\n| project Sender, Alerts",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "barchart",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "chartSettings": {
+          "xAxis": "Sender",
+          "yAxis": [
+            "Alerts"
+          ],
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "sender-top10-table",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "送信元 Top 10 の TP / FP 内訳",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredMailRows\n| where isnotempty(Sender)\n| summarize by Sender, TenantId, SystemAlertId, Verdict\n| summarize Alerts=count(), TP=countif(Verdict == \"TP\"),\n    FP=countif(Verdict == \"FP\"),\n    Unclassified=countif(Verdict == \"Unclassified\"),\n    Other=countif(Verdict == \"Other\") by Sender\n| extend FPRate=iff(TP + FP == 0, real(null), round(100.0 * FP / (TP + FP), 1))\n| order by Alerts desc, Sender asc\n| take 10",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 10,
+          "labelSettings": [
+            {
+              "columnId": "FPRate",
+              "label": "FP 率 (%)：TP+FP が分母"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "recipient-top10",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "受信者 Top 10（アラート数）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredMailRows\n| where isnotempty(Recipient)\n| summarize by Recipient, TenantId, SystemAlertId\n| summarize Alerts=count() by Recipient\n| order by Alerts desc, Recipient asc\n| take 10",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "barchart",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "chartSettings": {
+          "xAxis": "Recipient",
+          "yAxis": [
+            "Alerts"
+          ],
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "type": 3,
+      "name": "data-quality",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "メール証拠の欠損（アラート数）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredMailRows\n| summarize HasP2=max(toint(isnotempty(SenderFromAddress))),\n    HasP1=max(toint(isnotempty(SenderMailFromAddress))),\n    HasSubject=max(toint(isnotempty(Subject))),\n    HasMessageId=max(toint(isnotempty(NetworkMessageId)))\n  by TenantId, SystemAlertId\n| summarize Alerts=count(), MissingP2=countif(HasP2 == 0),\n    MissingP1=countif(HasP1 == 0),\n    MissingSubject=countif(HasSubject == 0),\n    MissingMessageId=countif(HasMessageId == 0)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true
+      }
+    },
+    {
+      "type": 1,
+      "name": "investigation-help",
+      "content": {
+        "json": "## アラート調査\nTop 10 の送信元を「送信元」フィルターへ入力して絞り込み、件名・受信者・インシデント・アラート ID を組み合わせて調査してください。フィルターを空欄に戻すと解除されます。大文字・小文字を区別しない部分一致です（インシデントだけは完全一致）。\n\n**統計はアラート単位、下の一覧はメール証拠単位** です。一つのアラートが複数送信元・受信者に関係する場合、各 Top 10 の合計はサマリーと一致しないことがあります。P2 欠損を P1 で上書きしません。一覧は最新 1,000 行まで。統計にはこの上限を適用しません。"
+      }
+    },
+    {
+      "type": 3,
+      "name": "alert-details",
+      "customWidth": "100",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "メール証拠の調査一覧（最新 1,000 行）",
+        "query": "let WindowStart = {TimeRange:start};\nlet WindowEnd = {TimeRange:end};\nlet VerdictFilter = base64_decode_tostring('{VerdictFilter:base64}');\nlet SenderField = base64_decode_tostring('{SenderField:base64}');\nlet SenderSearch = trim(@\"\\s+\", base64_decode_tostring('{SenderSearch:base64}'));\nlet SubjectSearch = trim(@\"\\s+\", base64_decode_tostring('{SubjectSearch:base64}'));\nlet RecipientSearch = trim(@\"\\s+\", base64_decode_tostring('{RecipientSearch:base64}'));\nlet IncidentSearch = trim(@\"\\s+\", base64_decode_tostring('{IncidentSearch:base64}'));\nlet AlertSearch = trim(@\"\\s+\", base64_decode_tostring('{AlertSearch:base64}'));\nlet Grain = base64_decode_tostring('{Grain:base64}');\nlet TimeBin = case(Grain == \"1h\", 1h, Grain == \"6h\", 6h, Grain == \"7d\", 7d, 1d);\nlet Membership = SecurityIncident\n| where TimeGenerated between (WindowStart .. WindowEnd)\n| summarize arg_max(TimeGenerated, *) by TenantId, IncidentName\n| mv-expand Label=Labels\n| where tostring(Label.labelName) =~ \"Agent\"\n| mv-expand SystemAlertId=AlertIds to typeof(string)\n| summarize\n    DefenderIncidentIds=make_set(tostring(ProviderIncidentId)),\n    SentinelIncidentNumbers=make_set(tostring(IncidentNumber))\n  by TenantId, SystemAlertId;\nlet CandidateAlerts = materialize(\n    SecurityAlert\n    | where TimeGenerated between (WindowStart .. WindowEnd)\n    | summarize arg_max(TimeGenerated, *) by TenantId, SystemAlertId\n    | where ProductName == \"Office 365 Advanced Threat Protection\"\n    | where AlertName startswith \"Email reported by user as malware or phish\"\n    | project TenantId, SystemAlertId, AlertSnapshotTime=TimeGenerated,\n        AlertName, AlertLink, Status, ExtendedProperties, Entities\n    | join kind=inner Membership on TenantId, SystemAlertId\n    | extend Properties=parse_json(ExtendedProperties)\n    | extend\n        AlertClassification=tostring(Properties.Classification),\n        Determination=tostring(Properties.Determination)\n    | extend Verdict=case(\n        AlertClassification =~ \"truePositive\", \"TP\",\n        AlertClassification =~ \"falsePositive\", \"FP\",\n        isempty(AlertClassification), \"Unclassified\", \"Other\")\n    | project-away Properties, ExtendedProperties, TenantId1, SystemAlertId1\n);\nlet MailEvidence = CandidateAlerts\n| mv-expand Mail=parse_json(Entities)\n| where tostring(Mail.Type) =~ \"mailMessage\"\n| project TenantId, SystemAlertId,\n    SenderFromAddress=tostring(Mail.P2Sender),\n    SenderMailFromAddress=tostring(Mail.P1Sender),\n    Subject=tostring(Mail.Subject),\n    Recipient=tostring(Mail.Recipient),\n    NetworkMessageId=tostring(Mail.NetworkMessageId)\n| distinct TenantId, SystemAlertId, SenderFromAddress, SenderMailFromAddress,\n    Subject, Recipient, NetworkMessageId;\nlet FilteredMailRows = materialize(\n    CandidateAlerts\n    | project-away Entities\n    | join kind=leftouter MailEvidence on TenantId, SystemAlertId\n    | extend Sender=tolower(iff(\n        SenderField == \"P1\", SenderMailFromAddress, SenderFromAddress))\n    | where VerdictFilter == \"All\" or Verdict == VerdictFilter\n    | where isempty(SenderSearch) or Sender contains SenderSearch\n    | where isempty(SubjectSearch) or Subject contains SubjectSearch\n    | where isempty(RecipientSearch) or Recipient contains RecipientSearch\n    | where isempty(IncidentSearch)\n        or set_has_element(DefenderIncidentIds, IncidentSearch)\n        or set_has_element(SentinelIncidentNumbers, IncidentSearch)\n    | where isempty(AlertSearch)\n        or SystemAlertId contains AlertSearch or AlertLink contains AlertSearch\n    | project TenantId, SystemAlertId, AlertSnapshotTime,\n        Verdict, AlertClassification, Determination,\n        Sender, SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n        NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n        Status, AlertName, AlertLink\n);\nlet FilteredAlerts = FilteredMailRows\n| summarize arg_max(AlertSnapshotTime, *) by TenantId, SystemAlertId;\nFilteredMailRows\n| order by AlertSnapshotTime desc, SystemAlertId asc\n| take 1000\n| project AlertSnapshotTime, Verdict, AlertClassification, Determination,\n    SenderFromAddress, SenderMailFromAddress, Subject, Recipient,\n    NetworkMessageId, DefenderIncidentIds, SentinelIncidentNumbers,\n    SystemAlertId, Status, AlertLink",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "{Workspace}"
+        ],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table",
+        "size": 0,
+        "noDataMessage": "条件に一致するデータがありません。期間・フィルター・収集設定を確認してください。",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "AlertLink",
+              "formatter": 1,
+              "formatOptions": {
+                "linkTarget": "Url",
+                "linkLabel": "Defender で開く"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": []
+}
