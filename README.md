@@ -7,6 +7,15 @@ Microsoft Defender / Microsoft Sentinel のログから、最新の分類（True
 > [!IMPORTANT]
 > 本リポジトリは、`Agent` タグが付与されたインシデントに含まれる MDO のユーザー報告メールアラートを、**Agent 関連候補**として扱います。すべての対象アラートを Agent 自身が判定したことを保証するものではありません。判定主体の厳密な確認には Microsoft Defender のアラート変更履歴を使用してください。
 
+# KQL 例
+- Advanced Hunting を用いて、KQL で調査
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/428e5f72-ab68-4526-b248-e1948b0aedf4" />
+
+- Sentinel Workbook で可視化
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/4a2d8ef4-86a8-4112-a2b6-0526aeac9d09" />
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/3471aa15-ec9f-4cab-a45e-5f46ab7d4edf" />
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/d175c18f-46f5-456e-bc89-c90540e9bb6b" />
+
 ## できること
 
 - 最新ログ上の TP / FP、決定、送信元メールアドレス、件名の抽出
